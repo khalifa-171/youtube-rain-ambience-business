@@ -7,6 +7,7 @@ P={ # bed level, low-pass-ish tilt, drops/s, drop freq range, drop level, thunde
  'window':dict(bed=.55,tilt=.75,rate=260,f=(900,5200),drop=.55,dec=(.002,.012),thunder=0,rumble=.10),
  'forest':dict(bed=.80,tilt=.55,rate=420,f=(1500,7500),drop=.38,dec=(.001,.007),thunder=0,rumble=.06),
  'roof':  dict(bed=.50,tilt=1.0,rate=520,f=(380,2600),drop=.70,dec=(.004,.022),thunder=1.2,rumble=.22),
+ 'roof_calm':dict(bed=.50,tilt=1.0,rate=520,f=(380,2600),drop=.70,dec=(.004,.022),thunder=0,rumble=.22), # roof without thunder, for sleep
  'lake':  dict(bed=.60,tilt=.65,rate=330,f=(700,4200),drop=.60,dec=(.003,.018),thunder=0,rumble=.08),
  'street':dict(bed=.65,tilt=.70,rate=300,f=(800,5600),drop=.50,dec=(.002,.012),thunder=.5,rumble=.18)}
 def noise(n,rng,shape):

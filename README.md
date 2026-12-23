@@ -26,6 +26,7 @@ Run everything from the repository root. Rendered files are not stored in git, s
     bash pipeline/make_short.sh attic  roof   105 45 S05_attic-skylight
     bash pipeline/make_long.sh  window window 301 60 L01_candle-window-1h
     bash pipeline/make_long.sh  lake   lake   302 60 L02_misty-pine-lake-1h
+    bash pipeline/make_long.sh  attic  roof_calm 303 180 L03_attic-skylight-3h
     python3 pipeline/qc.py shorts/*.mp4 longform/*.mp4
 
 Arguments: scene, sound profile, seed, length (seconds for Shorts, minutes for long videos), output name.
