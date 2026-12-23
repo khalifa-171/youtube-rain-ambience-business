@@ -50,9 +50,16 @@ def cam(loc,look,lens,fst=None,foc=None):
 def render(p): sc.render.filepath=p; bpy.ops.render.render(write_still=True)
 if kind=='city':
     bg((.012,.018,.035),1)
-    pal=[(1,.62,.28),(1,.75,.45),(.75,.85,1),(1,.5,.2)]
+    pal=[(1,.62,.28),(1,.75,.45),(.75,.85,1),(1,.5,.2)]; dim=1 if H>W else .24 # widescreen is for long night videos: softer, richer lights
+    if H<=W: pal=[(1,.40,.11),(1,.52,.20),(.26,.48,1),(1,.28,.07)]
+    def shop(col,es): # brighter towards the ceiling, like a lit room behind glass
+        m=mat('s',(0,0,0),1,emit=col,es=es)
+        if H<=W:
+            nt=m.node_tree; tc=nt.nodes.new('ShaderNodeTexCoord'); sp=nt.nodes.new('ShaderNodeSeparateXYZ'); mr=nt.nodes.new('ShaderNodeMapRange'); mr.inputs['To Min'].default_value=es*.35; mr.inputs['To Max'].default_value=es*1.5
+            nt.links.new(tc.outputs['Generated'],sp.inputs[0]); nt.links.new(sp.outputs['Z'],mr.inputs['Value']); nt.links.new(mr.outputs[0],nt.nodes['Principled BSDF'].inputs['Emission Strength'])
+        return m
     walls=[mat('w%d'%i,(.03+.02*i,.03+.018*i,.04+.018*i),.8,bump=9) for i in range(3)]
-    lit=[mat('L%d'%i,(0,0,0),1,emit=p,es=1.6+i*.5) for i,p in enumerate(pal)]; dark=mat('dk',(.01,.012,.02),.15)
+    lit=[mat('L%d'%i,(0,0,0),1,emit=p,es=(1.6+i*.5)*dim) for i,p in enumerate(pal)]; dark=mat('dk',(.01,.012,.02),.15)
     for side in (-1,1):
         y=2
         while y<120:
@@ -67,7 +74,7 @@ if kind=='city':
                     yy+=1.75
                 zz+=2.7
             # shopfront + awning
-            if R.random()<.8: box((fx,y+d/2,1.45),(.08,d-2,2.1),mat('s',(0,0,0),1,emit=R.choice(pal),es=R.uniform(1.5,4)),.02)
+            if R.random()<.8: box((fx,y+d/2,1.45),(.08,d-2,2.1),shop(R.choice(pal),R.uniform(1.5,4)*dim),.02)
             for k in range(3): box((fx-side*.05,y+1+(d-2)*(k+.5)/3,1.45),(.12,.09,2.2),walls[0],0)
             box((fx-side*.55,y+d/2,2.85),(1.2,d-1.6,.08),mat('a',(.12,.02,.03),.7),.02,(0,side*.25,0))
             # vertical neon blade signs (abstract bars, no lettering)

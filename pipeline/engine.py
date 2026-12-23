@@ -170,8 +170,8 @@ class Scene:
             s.rain=Rain(rng,W,H,T,150,2.3,.055,.13); s.r2=Rain(rng,W,H,T,28,3.4,.10,.17,thick=2); f=np.zeros((H,W),f32); s.f1=fbm(rng,2*W,H,5,3); s.f2=fbm(rng,2*W,H,5,4)
             yy=np.arange(H,dtype=f32); s.band=(np.exp(-((yy-s.hor*.985)/(H*np.where(yy<s.hor,.085,.06)))**2)*.85+np.exp(-((yy-s.hor*.66)/(H*.07))**2)*.45)[:,None]
         if name=='city':
-            s.hor=int(H*(.5+.045)); s.pl=load('plates/city_v.png',W,H); s.rp=Ripples(rng,W,H,T,s.hor,120,1.15,.667,.75,.34,13,1.0)
-            s.rain=Rain(rng,W,H,T,190,2.8,.06,.20,.05); s.r2=Rain(rng,W,H,T,26,4,.12,.22,.05,2); s.fm=blur(load('plates/city_v_floor.png',W,H)[...,:1].squeeze(),.8)[...,None]; s.glow=bigblur(s.pl.max(axis=2),60*s.u,8); s.rough=fbm(rng,W,H,6,9)
+            q='city_'+('v' if P else 'h'); s.hor=int(H*(.5+.045 if P else .5+(2.6-1.15)/35*(26/36*W/H))); s.pl=load(f'plates/{q}.png',W,H); s.rp=Ripples(rng,W,H,T,s.hor,120,1.15,.667,.75,.34,13,1.0)
+            s.rain=Rain(rng,W,H,T,190,2.8,.06,.20,.05); s.r2=Rain(rng,W,H,T,26,4,.12,.22,.05,2); s.fm=blur(load(f'plates/{q}_floor.png',W,H)[...,:1].squeeze(),.8)[...,None]; s.glow=bigblur(s.pl.max(axis=2),60*s.u,8); s.rough=fbm(rng,W,H,6,9)
         if name=='moon':
             s.hor=int(H*.56); y,x=np.mgrid[0:H,0:W].astype(f32); cx,cy,R=W*.5,H*.30,W*.17; d=np.sqrt((x-cx)**2+(y-cy)**2); t=fbm(rng,W,H,6,7)
             sky=np.ones((H,W,3),f32)*np.array((.085,.040,.022),f32)*(.7+1.0*np.clip(y/s.hor,0,1)[...,None]); disc=np.clip((R-d)/1.5,0,1); lim=np.sqrt(np.clip(1-(d/R)**2,0,1))**.45
