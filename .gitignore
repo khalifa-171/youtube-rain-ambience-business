@@ -1,0 +1,16 @@
+# rendered output, rebuilt by the scripts
+plates/*
+shorts/*
+longform/*
+!**/.gitkeep
+docs/site/index.html
+docs/site/*.jpg
+*.log
+*.mp4
+*.wav
+# never commit
+.env*
+*.pem
+*.key
+__pycache__/
+.venv/

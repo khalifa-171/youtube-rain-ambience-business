@@ -1,0 +1,31 @@
+﻿day,date,weekday,time_dubai,format,id,category,concept,title,length,scene
+1,2026-12-27,Sun,21:00,Long,L01,Rainy interiors,"Candle window, 1 hour",Rain on a Candlelit Window | 1 Hour of Rain Sounds for Sleeping,1 h,window
+2,2026-12-28,Mon,20:00,Short,S01,Rainy interiors,"Mug and candle on a sill, city lights through wet glass",Rain on a Candlelit Window at Night 🌧️ Cozy Rain Sounds,15 s,window
+3,2026-12-29,Tue,02:00 (next day),Short,S02,Rain in nature,"Mist crossing a pine lake, rings spreading on the water",Quiet Rain on a Misty Pine Lake 🌲 Soft Rain Sounds,15 s,lake
+4,2026-12-30,Wed,21:00,Long,L02,Rain in nature,"Misty pine lake, 1 hour",Gentle Rain on a Misty Lake | 1 Hour Relaxing Rain Sounds,1 h,lake
+5,2026-12-31,Thu,20:00,Short,S03,Rainy cities,"Empty neon street, wet road doubling every sign","Neon Street After Midnight, Rain Falling 🌃",15 s,city
+6,2027-01-01,Fri,02:00 (next day),Short,S04,Experimental,"A huge moon over black water, drops breaking its reflection",What If the Moon Sat Just Above the Rain? 🌕,15 s,moon
+7,2027-01-02,Sat,20:00,Short,S05,Rainy interiors,"Attic skylight, rain running down toward the viewer",Lying Under an Attic Skylight in Heavy Rain,45 s,
+8,2027-01-03,Sun,21:00,Long,L03,Rainy cities,"Neon street, 3 hours",Rainy Neon Street at Night | 3 Hours of Rain for Sleep and Study,3 h,
+9,2027-01-04,Mon,02:00 (next day),Short,S06,Rainy cities,"Tin-roofed night market stall, steam and one lamp, far thunder",Heavy Rain on a Tin Market Roof ⛈️ Distant Thunder,45 s,
+10,2027-01-05,Tue,20:00,Short,S07,Rain in nature,"Fern leaf close-up, single drops bending the tip","One Fern, Steady Rain 🌿 Close-Up",15 s,
+11,2027-01-06,Wed,21:00,Long,L04,Rainy interiors,"Attic skylight, 3 hours",Heavy Rain on an Attic Skylight | 3 Hours Rain Sounds for Sleeping,3 h,
+12,2027-01-07,Thu,02:00 (next day),Short,S08,Rainy interiors,"Train window at dusk, countryside lights sliding past",Night Train in the Rain 🚆 Window Seat,15 s,
+13,2027-01-08,Fri,20:00,Short,S09,Experimental,Lanterns floating on a flooded courtyard,Paper Lanterns on Rainwater 🏮,15 s,
+14,2027-01-09,Sat,02:00 (next day),Short,S10,Rainy cities,"Bus shelter, one flickering tube light, nobody coming","Last Bus Shelter, Pouring Rain",45 s,
+15,2027-01-10,Sun,21:00,Long,L05,Rain in nature,"Tent in forest, 3 hours",Heavy Rain on a Tent in the Forest | 3 Hours,3 h,
+16,2027-01-11,Mon,20:00,Short,S11,Rain in nature,"Tent opening on a dark forest, rain on canvas",Rain on a Tent in the Forest 🏕️ Dry Inside,45 s,
+17,2027-01-12,Tue,02:00 (next day),Short,S12,Rainy interiors,"Greenhouse at night, glass roof, hanging bulbs",Greenhouse at Night in the Rain 🌱,15 s,
+18,2027-01-13,Wed,21:00,Long,L06,Rainy interiors,"Fades to black after 10 min, 3 hours","Rain Sounds Black Screen | 3 Hours, Screen Goes Dark After 10 Minutes",3 h,
+19,2027-01-14,Thu,20:00,Short,S13,Experimental,Rain drops turning to light where they land,Every Raindrop Lights Up Where It Lands ✨,15 s,
+20,2027-01-15,Fri,02:00 (next day),Short,S14,Rainy cities,"Rooftop view over a foggy skyline, red beacons pulsing",Rooftop Rain Over a Foggy City 🌫️,15 s,
+21,2027-01-16,Sat,20:00,Short,S15,Rain in nature,"Bamboo grove, rain and slow sway",Bamboo Grove Rain 🎋 Soft and Steady,45 s,
+22,2027-01-17,Sun,21:00,Long,L07,Rainy cities,"Library study session, 30 min",Rainy Library Study Session | 30 Minutes,30 min,
+23,2027-01-18,Mon,02:00 (next day),Short,S16,Rainy interiors,"Library alcove, green lamp, tall rain-streaked window",Rainy Night in an Old Library 📚,45 s,
+24,2027-01-19,Tue,20:00,Short,S17,Experimental,Rain falling on a still desert lake under stars,Rain in a Desert Under the Stars 🌌,15 s,
+25,2027-01-20,Wed,21:00,Long,L08,Rain in nature,"Cabin porch with thunder, 3 hours",Heavy Rain and Distant Thunder from a Cabin Porch | 3 Hours,3 h,
+26,2027-01-21,Thu,02:00 (next day),Short,S18,Rainy cities,"Canal bridge, lamp reflections stretching in the rain","Canal Bridge at Night, Gentle Rain 🌉",15 s,
+27,2027-01-22,Fri,20:00,Short,S19,Rain in nature,"Mountain cabin porch, valley disappearing into cloud","Cabin Porch, Heavy Rain, Thunder Far Away ⛰️",45 s,
+28,2027-01-23,Sat,02:00 (next day),Short,S20,Rainy interiors,"Kitchen window at 5 am, kettle steam, blue light","5 AM Kitchen, Rain Outside ☕",15 s,
+29,2027-01-24,Sun,21:00,Long,L09,Experimental,"Best long-form concept so far, new version",(Chosen from week 1–3 results),3 h,
+30,2027-01-25,Mon,20:00,Short,S21,Experimental,"Best-performing concept so far, new time of day",(Chosen from week 1–3 results),15 s,
