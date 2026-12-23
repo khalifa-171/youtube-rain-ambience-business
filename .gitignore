@@ -14,3 +14,6 @@ docs/site/*.jpg
 *.key
 __pycache__/
 .venv/
+# channel statistics stay private
+docs/daily_log.csv
+docs/reports/
