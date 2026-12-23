@@ -1,6 +1,6 @@
 """Seamless-loop rain renderer. Every motion is periodic over T, so last frame flows into first.
 usage: engine.py scene W H seconds fps out.mp4 [--still t out.png]"""
-import sys,subprocess,numpy as np,cv2
+import sys,json,subprocess,numpy as np,cv2
 from multiprocessing import Pool
 cv2.setNumThreads(1); f32=np.float32
 def load(p,W,H): return cv2.resize(cv2.imread(p),(W,H),interpolation=cv2.INTER_CUBIC).astype(f32)/255
@@ -97,6 +97,29 @@ def wetglass(outside,D,M,C,W,H,u,fog=.10,tint=(.60,.50,.44)):
     ref=cv2.remap(clear,gx-D[...,0]*k,gy-D[...,1]*k*1.25,cv2.INTER_LINEAR,borderMode=cv2.BORDER_REFLECT) # inverted lens image
     e=np.clip(D[...,0]**2+D[...,1]**2,0,1); shade=(1.28-.85*e**2)[...,None]; hl=np.clip(1-((D[...,0]+.38)**2+(D[...,1]+.42)**2)*22,0,1)[...,None]*.30
     return img*(1-M[...,None])+(ref*shade+hl*(.3+ref))*M[...,None]
+class Impacts:
+    """drops bursting on the outside of the pane: a splat that spreads, breaks into a ring and drains"""
+    def __init__(s,rng,W,H,T,n_per_s,u):
+        n=int(n_per_s*T); s.W,s.H,s.T,s.u=W,H,T,u; s.t0=rng.random(n)*T; s.x=rng.random(n)*W; s.y=rng.random(n)*H; s.r=rng.uniform(5,15,n)*u; s.k=rng.random((n,9))
+    def draw(s,g,D,M,C,t):
+        ring=np.zeros((s.H,s.W),f32); age=(t-s.t0)%s.T
+        for i in np.nonzero(age<.55)[0]:
+            a=age[i]; R=s.r[i]*(.35+1.5*(1-np.exp(-a/.05))); f=np.exp(-a/.045); x,y=s.x[i],s.y[i]+a*30*s.u
+            cv2.circle(C,(int(x*8),int(y*8)),int(R*8),float(.95*(1-a/.55)),-1,cv2.LINE_AA,3)
+            if f>.05: cv2.ellipse(ring,(int(x*8),int(y*8)),(int(R*8),int(R*8.6)),0,0,360,float(f*.75),max(1,int(3*s.u)),cv2.LINE_AA,3)
+            if a<.4: # crown beads left around the rim
+                for j,q in enumerate(s.k[i]):
+                    th=j*.698+q; rr=R*(1.05+.5*q); g.dome(D,M,x+rr*np.cos(th),y+rr*np.sin(th),(1.4+2.6*q)*s.u,1.1,1-a/.4)
+        return blur(ring,2.2*s.u)
+def nightsky(rng,W,H): # storm cloud lit faintly from the town below, bare branches reaching over the roof
+    y=np.linspace(0,1,H,dtype=f32)[:,None]; c=fbm(rng,W,H,5,3); v=.45+.75*c+.35*y; sky=v[...,None]*np.array((.30,.205,.145),f32); u=min(W,H)/1080
+    sky+=(np.clip(c-.45,0,1)*y)[...,None]*np.array((.10,.13,.18),f32); br=np.zeros((H,W),f32)
+    def grow(x,y,a,l,w,d):
+        if d==0 or w<.5: return
+        for _ in range(4):
+            x2,y2=x+np.cos(a)*l/4,y+np.sin(a)*l/4; cv2.line(br,(int(x*8),int(y*8)),(int(x2*8),int(y2*8)),1.,max(1,int(w)),cv2.LINE_AA,3); x,y=x2,y2; a+=rng.normal(0,.13); w*=.94
+        for k in range(rng.integers(2,4)): grow(x,y,a+rng.normal(0,.42),l*rng.uniform(.62,.86),w*rng.uniform(.5,.74),d-1)
+    grow(-.02*W,H*1.02,-.95,.30*H,26*u,7); grow(1.03*W,H*.72,-2.55,.26*H,19*u,7); return sky.astype(f32),br
 def bokeh(rng,W,H,n=70,hor=.62,sky=((.17,.085,.05),(.24,.13,.10))):
     y=np.linspace(0,1,H,dtype=f32)[:,None,None]; img=np.ones((H,W,3),f32)*(np.array(sky[0],f32)*(1-y)+np.array(sky[1],f32)*y); u=min(W,H)/1080
     for _ in range(16): # soft building masses
@@ -130,11 +153,17 @@ def pines(rng,W,H,hor):
     return img.astype(f32)
 class Scene:
     def __init__(s,name,W,H,T):
-        s.n,s.W,s.H,s.T=name,W,H,T; s.u=min(W,H)/1080; rng=np.random.default_rng({'window':5,'lake':21,'city':9,'moon':3}[name]); s.rng=rng; P=(W<H)
+        s.n,s.W,s.H,s.T=name,W,H,T; s.u=min(W,H)/1080; rng=np.random.default_rng({'window':5,'lake':21,'city':9,'moon':3,'attic':14}[name]); s.rng=rng; P=(W<H)
         if name=='window':
             q='v' if P else 'h'; s.pl=load(f'plates/sill_{q}.png',W,H); s.m=blur(load(f'plates/sill_{q}_mask.png',W,H)[...,:1].squeeze(),.7)[...,None]
             s.bk=bokeh(rng,W,H,80 if P else 120,.55 if P else .5); s.g=Glass(rng,W,H,T,2700 if P else 3600,int((1.7 if P else 2.6)*T)); s.rain=Rain(rng,W,H,T,70,2.6,.05,.16)
             fl=s.pl.max(axis=2)*(1-s.m[...,0]); s.cand=np.unravel_index(np.argmax(blur(fl,4)),fl.shape); s.fog=fbm(rng,W,H,4,3)
+        if name=='attic':
+            q='attic_'+('v' if P else 'h'); s.pl=load(f'plates/{q}.png',W,H); s.m=blur(load(f'plates/{q}_mask.png',W,H)[...,:1].squeeze(),.7)[...,None]; J=json.load(open(f'plates/{q}.json'))
+            co=np.array(J['corners'],f32)*np.array((W,H),f32); s.w=int(np.linalg.norm(co[1]-co[0])); s.h=int(s.w/J['aspect']); s.hom=cv2.getPerspectiveTransform(np.array([(0,0),(s.w,0),(s.w,s.h),(0,s.h)],f32),co.astype(f32)) # glass is drawn flat, then tilted into place
+            w,h=s.w,s.h; s.gu=min(W,H)/1080; k=s.gu/(min(w,h)/1080); s.sky,s.br=nightsky(rng,w,h); s.g=Glass(rng,w,h,T,int(2300*w*h/1.2e6/s.gu**2),int((3.2 if P else 4.6)*T),k); s.imp=Impacts(rng,w,h,T,95 if P else 150,s.gu)
+            s.gx,s.gy=np.meshgrid(np.arange(w,dtype=f32),np.arange(h,dtype=f32))
+            f2=cv2.resize(fbm(rng,w,h//3,4,16),(w,h),interpolation=cv2.INTER_CUBIC); f2=blur(f2,3.5*s.gu); s.film=np.concatenate([f2,f2[::-1]]) # mirrored, so it tiles while it slides
         if name=='lake':
             s.hor=int(H*.50); im=pines(rng,W,H,s.hor); r=im[:s.hor][::-1]; k=H-s.hor; r=np.concatenate([r,r[-1:].repeat(max(0,k-len(r)),0)])[:k]
             s.pl=np.concatenate([im[:s.hor],r*(1-(1-np.exp(-np.arange(k,dtype=f32)/(H*.05)))[:,None,None]*np.array((.20,.20,.26),f32))]).astype(f32); s.rp=Ripples(rng,W,H,T,s.hor,95,1.0,1.15,1.25,.30,15,1.15)
@@ -149,18 +178,25 @@ class Scene:
             sky+=(disc*lim*(.62+.42*t))[...,None]*np.array((.62,.82,1.0),f32); sky+=(np.exp(-np.clip(d-R,0,None)/(W*.13))*.26)[...,None]*np.array((.75,.62,.60),f32)
             cl=np.clip(fbm(rng,W,H,6,3)*1.7-.75,0,1)*np.exp(-((y-H*.36)/(H*.09))**2); s.cl=cl; k=H-s.hor; r=sky[:s.hor][::-1][:k]
             s.pl=np.concatenate([sky[:s.hor],np.concatenate([r,r[-1:].repeat(max(0,k-len(r)),0)])*.92]); s.rp=Ripples(rng,W,H,T,s.hor,26,1.0,1.1,2.6,.26,9,1.5,1.0); s.rain=Rain(rng,W,H,T,26,1.15,.045,.55,0.,2)
-        if name!='window': s.gx,s.gy=np.meshgrid(np.arange(W,dtype=f32),np.arange(H,dtype=f32)); s.dep=np.clip((s.gy-s.hor)/(H-s.hor),0,1)
+        if name not in('window','attic'): s.gx,s.gy=np.meshgrid(np.arange(W,dtype=f32),np.arange(H,dtype=f32)); s.dep=np.clip((s.gy-s.hor)/(H-s.hor),0,1)
     def drift(s,F,t,v): # fog that travels but still loops: cross-fade two phases of the same field
         q=t/s.T; g=lambda p:F[:,int(p*v*s.W):int(p*v*s.W)+s.W]; w=.5-.5*np.cos(2*np.pi*q); a=g(q); b=g((q+.5)%1); return (a*w+b*(1-w))
     def water(s,t,k,sw,spl):
         a,b=s.rp.field(t,spl); c,d=swell(s.rp,t,4,s.T,sw); sx,sz=a+c,b+d; dep=.25+.75*s.dep
         my=s.gy+sz*k*s.H*dep; my=np.where(s.gy>s.hor,np.maximum(my,s.hor+1),s.gy); return cv2.remap(s.pl,s.gx+np.where(s.gy>s.hor,sx*k*.55*s.H*dep,0).astype(f32),my.astype(f32),cv2.INTER_LINEAR,borderMode=cv2.BORDER_REFLECT),sx,sz
     def frame(s,i,fps):
-        t=i/fps; W,H,T=s.W,s.H,s.T; tau=2*np.pi*t/T; w=(s.gy>s.hor)[...,None] if s.n!='window' else None; spl=np.zeros((H,W),f32); st=np.zeros((H,W),f32)
+        t=i/fps; W,H,T=s.W,s.H,s.T; tau=2*np.pi*t/T; w=(s.gy>s.hor)[...,None] if s.n not in('window','attic') else None; spl=np.zeros((H,W),f32); st=np.zeros((H,W),f32)
         if s.n=='window':
             o=s.bk*(1+.05*np.sin(3*tau)); s.rain.draw(st,t); o=o+blur(st,1.5)[...,None]*np.array((.9,.8,.7),f32); D,M,C=s.g.frame(t); o=wetglass(o,D,M,C,W,H,s.u)
             fk=1+.05*np.sin(11*tau)+.04*np.sin(17*tau+1)+.03*np.sin(29*tau+2); cy,cx=s.cand; y,x=np.ogrid[0:H,0:W]; g=np.exp(-((x-cx)**2+(y-cy)**2)/(W*W*.05 if W<H else H*H*.06))[...,None].astype(f32)
             pl=s.pl*1.25*(1+(fk-1)*(.6+2*g)); im=o*s.m+pl*(1-s.m)+g*.075*fk*np.array((.22,.5,1),f32); return grade(im,W,H,.4,.35,.6,i)
+        if s.n=='attic':
+            w,h,u=s.w,s.h,s.gu; sway=(s.gy/h-1)*u*(7*np.sin(3*tau)+4*np.sin(5*tau+1)); br=cv2.remap(s.br,s.gx+sway.astype(f32),s.gy,cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)
+            o=s.sky*(1+.05*np.sin(2*tau))*(1-.86*blur(br,1.2*u)[...,None]); D,M,C=s.g.frame(t); ring=s.imp.draw(s.g,D,M,C,t); C=np.clip(blur(C,1.2*u),0,1)
+            L=2*h; n=max(1,round(T*.16)); p=int((1-(n*t/T)%1)*L); F=np.concatenate([s.film,s.film[:h]])[p%L:p%L+h] # sheet of water sliding down the pane
+            gx=cv2.Sobel(F,cv2.CV_32F,1,0,ksize=3); gy=cv2.Sobel(F,cv2.CV_32F,0,1,ksize=3); o=cv2.remap(o,s.gx+gx*95*u*u,s.gy+gy*150*u*u,cv2.INTER_LINEAR,borderMode=cv2.BORDER_REFLECT)
+            o=wetglass(o,D,M,C,w,h,u*.55,.05,(.30,.22,.16))*(1+np.clip(gx*2.2,-.10,.16))[...,None]; o=o+ring[...,None]*np.array((.34,.29,.25),f32)+(M*np.clip(D[...,1]-.35,0,1))[...,None]*np.array((.05,.11,.20),f32)
+            o=cv2.warpPerspective(o,s.hom,(W,H),flags=cv2.INTER_AREA); fk=1+.012*np.sin(7*tau)+.008*np.sin(11*tau+1); return grade(o*s.m+s.pl*1.3*fk*(1-s.m),W,H,.35,.35,.62,i)
         if s.n=='lake':
             im,sx,sz=s.water(t,.16,.035,spl); im=im+w*(np.clip(sz*.55-sx*.2,-.16,.30))[...,None]*np.array((.8,.78,.74),f32); im=im*(1-w*(.30*s.dep[...,None]))+w*(np.exp(-s.dep*5.5)*(1-np.exp(-s.dep*22)))[...,None]*np.array((.17,.16,.145),f32)
             f=np.clip(s.drift(s.f1,t,.45)*1.5-.3,0,1)*s.band+.42*s.band*(.5+s.drift(s.f2,t,.8)); im=im*(1-f[...,None])+np.array((.66,.635,.60),f32)*f[...,None]

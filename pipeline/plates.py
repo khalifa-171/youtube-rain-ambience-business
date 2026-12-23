@@ -1,4 +1,4 @@
-"""Original Blender/Cycles still plates. usage: plates.py city|sill W H out_prefix [samples]"""
+"""Original Blender/Cycles still plates. usage: plates.py city|sill|attic W H out_prefix [samples]"""
 import bpy,sys,math,random
 kind,W,H,out=sys.argv[1],int(sys.argv[2]),int(sys.argv[3]),sys.argv[4]; S=int(sys.argv[5]) if len(sys.argv)>5 else 96
 bpy.ops.wm.read_factory_settings(use_empty=True); sc=bpy.context.scene; R=random.Random(11)
@@ -13,7 +13,7 @@ def mat(name,col=(.5,.5,.5),rough=.6,metal=0,emit=None,es=0,trans=0,bump=None,wo
     if emit: b.inputs['Emission Color'].default_value=(*emit,1); b.inputs['Emission Strength'].default_value=es
     if wood or bump:
         tc=nt.nodes.new('ShaderNodeTexCoord'); mp=nt.nodes.new('ShaderNodeMapping'); n=nt.nodes.new('ShaderNodeTexNoise')
-        mp.inputs['Scale'].default_value=(1.2,22,22) if wood else (bump,)*3; n.inputs['Detail'].default_value=8; n.inputs['Scale'].default_value=2 if wood else 1
+        mp.inputs['Scale'].default_value=((22,1.2,22) if wood=='y' else (1.2,22,22)) if wood else (bump,)*3; n.inputs['Detail'].default_value=8; n.inputs['Scale'].default_value=2 if wood else 1
         nt.links.new(tc.outputs['Object'],mp.inputs[0]); nt.links.new(mp.outputs[0],n.inputs['Vector'])
         bp=nt.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value=.25; bp.inputs['Distance'].default_value=.01
         nt.links.new(n.outputs[0],bp.inputs['Height']); nt.links.new(bp.outputs[0],b.inputs['Normal'])
@@ -98,6 +98,64 @@ if kind=='city':
     y=np.abs(np.arange(H)-hr)[:,None]/H; glow=np.exp(-(y/.13)**1.3); col=np.array((.135,.095,.085),np.float32)*(.55+.5*glow[...,None])+np.array((.10,.17,.24),np.float32)*glow[...,None]*.9
     halo=cv2.GaussianBlur(cv2.resize(np.clip(im-.45,0,1),(W//4,H//4)),(0,0),W/4*.03); halo=cv2.resize(halo,(W,H)); im=im*(1-f[...,None]*.82)+col*f[...,None]*.82+halo*.55
     cv2.imwrite(out+'.png',np.clip(im*255,0,255).astype(np.uint8))
+elif kind=='attic': # lying in bed under a 45 degree roof, skylight above; pane black, mask and pane corners saved separately
+    from mathutils import Vector
+    from bpy_extras.object_utils import world_to_camera_view
+    V=H>W; A=math.sqrt(.5); bg((.02,.035,.07),.35); D0=3.45; th=-math.pi/4   # roof plane: y+z=D0
+    P=lambda x,s_,n=0:(x,1.42-s_*A+n*A,D0-1.42+s_*A+n*A)                      # x across, s_ up the slope, n outwards
+    def sb(x,s_,n,dx,ds,dn,m,bev=.004): return box(P(x,s_,n),(dx,ds,dn),m,bev,(th,0,0))
+    pine=[mat('pine%d'%i,(.36*k,.20*k,.10*k),.55,wood=True) for i,k in enumerate((1,.88,.76))]; beam=mat('beam',(.17,.085,.042),.6,wood=True); frame=mat('fr',(.42,.27,.15),.45,wood=True); fry=mat('fry',(.42,.27,.15),.45,wood='y'); beam2=mat('beam2',(.17,.085,.042),.6,wood='y')
+    wall=mat('wall',(.33,.27,.21),.9,bump=60); pane=mat('pane',(0,0,0),1); dark=mat('dk',(.02,.02,.022),.5)
+    pw,ph,ps=(1.34,1.86,.30) if V else (2.5,1.42,.12); bw=.145; s0=-1.18; i=0; hx=2.9
+    while s0+i*bw<3.2: # tongue and groove boards, cut round the opening
+        s_=s0+i*bw+bw/2; m=pine[R.randrange(3)]; e=pw/2+.05
+        lo,hi=ps-ph/2-.05,ps+ph/2+.05; a,b=s_-bw/2,s_+bw/2
+        for u,v in ((a,min(b,lo)),(max(a,hi),b)): # part of a board that runs past the opening edge
+            if .004<v-u<bw-.004: sb(0,(u+v)/2,.01,2*e,v-u,.02,m,0)
+        if a<hi and b>lo: [sb(k*(e+(hx-e)/2),s_,.01,hx-e,bw-.004,.02,m,.004) for k in(-1,1)]
+        else: sb(0,s_,.01,2*hx,bw-.004,.02,m,.004)
+        i+=1
+    d=.20 # deep reveal, then sash and pane
+    for k in(-1,1): sb(k*(pw/2+.035),ps,d/2-.01,.07,ph+.14,d,fry,.006); sb(0,ps+k*(ph/2+.035),d/2-.01,pw,.07,d,frame,.006)
+    for k in(-1,1): sb(k*(pw/2+.05),ps,-.012,.13,ph+.26,.024,fry,.006); sb(0,ps+k*(ph/2+.05),-.012,pw,.13,.024,frame,.006)
+    for k in(-1,1): sb(k*(pw/2-.02),ps,d-.035,.045,ph,.04,dark,.004); sb(0,ps+k*(ph/2-.02),d-.035,pw,.045,.04,dark,.004)
+    if not V: sb(0,ps,d/2+.02,.075,ph,d-.02,fry,.006)
+    sb(0,ps,d,pw,ph,.006,pane,0)
+    for x in ((-1.02,1.02,-2.1,2.1) if V else (-1.62,1.62,-2.5,2.5)): sb(x,1,-.06,.11,5,.13,beam2,.008)
+    kz=1.25; ky=D0-kz; box((0,ky+.05,kz/2),(2*hx,.1,kz+.1),wall,0); box((0,ky-.03,kz-.03),(2*hx,.06,.09),beam,.006)
+    for k in(-1,1): box((k*hx,.5,1.8),(.1,5,4),wall,0)
+    sz=.80 if V else .92; box((0,ky-.13,sz-.02),(2*hx,.26,.04),frame,.008)             # shelf along the low wall
+    lx=.40 if V else 1.15; shade=mat('sh',(.9,.7,.45),.8,emit=(1,.50,.18),es=1.25); cer=mat('cer',(.30,.36,.36),.35)
+    lathe([(0,0),(.05,0),(.062,.02),(.055,.07),(.02,.105),(.012,.13)],(lx,ky-.13,sz),cer); lathe([(.088,.115),(.062,.25)],(lx,ky-.13,sz),shade)
+    light('POINT',(lx,ky-.13,sz+.19),7,(1,.55,.24),.05)
+    x=-.52 if V else -1.25
+    for q in range(8 if V else 13): # books, one leaning
+        w=R.uniform(.02,.042); hh=R.uniform(.15,.225); cl=R.choice([(.20,.055,.04),(.05,.11,.13),(.36,.26,.13),(.09,.10,.06),(.30,.13,.05),(.45,.40,.32)]); box((x+w/2,ky-.12,sz+hh/2),(w,.15,hh),mat('bk%d'%q,cl,.7,bump=90),.003); x+=w+.002
+    box((x+.045,ky-.12,sz+.096),(.026,.15,.20),mat('bkl',(.16,.07,.05),.7),.003,(0,.30,0))
+    pot=mat('pot',(.40,.19,.10),.8); leaf=mat('leaf',(.05,.13,.05),.5); px=.02 if V else .55; lathe([(0,0),(.042,0),(.055,.085),(.05,.085),(.046,.07),(0,.07)],(px,ky-.13,sz),pot)
+    for q in range(34): # small leafy plant
+        a=R.uniform(0,6.28); r=R.uniform(.02,.085); zz=sz+.09+R.uniform(0,.10)-r*.25; o=box((px+r*math.cos(a),ky-.13+r*math.sin(a)*.8,zz),(.052,.026,.002),leaf,0,(R.uniform(-.5,.5),R.uniform(-.7,.5),a))
+    bulb=mat('bulb',(1,.7,.4),.4,emit=(1,.56,.20),es=26); wire=mat('wire',(.03,.03,.025),.6); xs=(-1.02,-.0,1.02) if V else (-1.62,-.54,.54,1.62); sl=ps-ph/2-.20
+    for a,b in zip(xs[:-1],xs[1:]): # fairy lights draped below the skylight
+        pr=None
+        for q in range(25):
+            u=q/24; pt=Vector(P(a+(b-a)*u,sl-.0,-.05)); pt.z-=.16*4*u*(1-u); pt.y-=.02
+            if pr is not None: dd=pt-pr; o=box(tuple((pt+pr)/2),(.0035,.0035,dd.length),wire,0); o.rotation_euler=dd.to_track_quat('Z','Y').to_euler()
+            if q%4==2: bpy.ops.mesh.primitive_uv_sphere_add(radius=.0095,location=(pt.x,pt.y,pt.z-.012),segments=16,ring_count=8); bpy.context.object.data.materials.append(bulb)
+            pr=pt
+    light('AREA',P(0,ps,.1),7,(.42,.60,1),1.1,(math.radians(-45)+0,0,0)); light('AREA',(-1.2,-.8,1.2),9,(1,.58,.30),1.0,(math.radians(125),0,0))
+    el=math.radians(39 if V else 35); cam((0,0,.6),(0,math.cos(el),.6+math.sin(el)),24 if V else 20)
+    bpy.context.view_layer.update(); co=[]
+    for a,b in((-1,1),(1,1),(1,-1),(-1,-1)): q=world_to_camera_view(sc,sc.camera,Vector(P(a*pw/2,ps+b*ph/2,d))); co.append([q.x,1-q.y])
+    import json; json.dump({'corners':co,'aspect':pw/ph},open(out+'.json','w')); print('corners',co)
+    render(out+'.png')
+    for m in bpy.data.materials:
+        if not m.use_nodes: continue
+        m.node_tree.nodes.clear(); e=m.node_tree.nodes.new('ShaderNodeEmission'); o=m.node_tree.nodes.new('ShaderNodeOutputMaterial'); v=1 if m==pane else 0
+        e.inputs[0].default_value=(v,v,v,1); m.node_tree.links.new(e.outputs[0],o.inputs[0])
+    for o in list(bpy.data.objects):
+        if o.type=='LIGHT': bpy.data.objects.remove(o)
+    bg((0,0,0),0); sc.view_settings.view_transform='Raw'; c.samples=48; c.use_denoising=False; render(out+'_mask.png')
 else: # windowsill, warm interior; pane is pure black here, mask rendered separately
     bg((.02,.03,.05),.5); wood=mat('wood',(.30,.15,.07),.38,wood=True); frame=mat('fr',(.20,.105,.055),.42,wood=True); wall=mat('wall',(.23,.17,.13),.9,bump=60)
     pane=mat('pane',(0,0,0),1); pw=1.7 if H>W else 3.0; ph=2.3 if H>W else 1.75
